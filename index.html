@@ -1,0 +1,334 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mamor Köstlich Döner Klicker</title>
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:radial-gradient(circle at top,#30230d,#080808 65%);
+ color:#f4d17c;
+ font-family:Arial,sans-serif;
+ text-align:center;
+}
+header{
+ padding:25px 10px;
+ border-bottom:1px solid #a77d30;
+ background:#0b0b0b;
+}
+.logo{
+ font-size:27px;
+ font-weight:900;
+ letter-spacing:3px;
+ color:#e7bc58;
+}
+.subtitle{color:#a98c53;font-size:12px;letter-spacing:4px}
+.container{max-width:1000px;margin:auto;padding:20px}
+.stats{
+ display:grid;
+ grid-template-columns:repeat(3,1fr);
+ gap:10px;
+ margin-bottom:25px;
+}
+.stat,.panel{
+ background:linear-gradient(145deg,#19150d,#090909);
+ border:1px solid #80602b;
+ border-radius:14px;
+ padding:17px;
+ box-shadow:0 5px 25px #000;
+}
+.stat small{color:#a98c53}
+.stat h2{margin:8px 0 0;color:#f5d17b}
+.doner{
+ font-size:145px;
+ cursor:pointer;
+ user-select:none;
+ display:inline-block;
+ transition:.1s;
+ filter:drop-shadow(0 0 22px #b88930);
+}
+.doner:active{transform:scale(.88)}
+.clickarea{padding:20px}
+button{
+ background:linear-gradient(135deg,#d9ae55,#80601f);
+ border:1px solid #f3d58b;
+ color:#100d07;
+ padding:12px 18px;
+ border-radius:9px;
+ font-weight:bold;
+ cursor:pointer;
+}
+button:hover{filter:brightness(1.2)}
+h3{color:#e5bc64}
+.upgrades{
+ display:grid;
+ grid-template-columns:repeat(2,1fr);
+ gap:12px;
+}
+.upgrade{
+ background:#15120d;
+ border:1px solid #665027;
+ padding:15px;
+ border-radius:12px;
+ text-align:left;
+}
+.upgrade button{width:100%;margin-top:10px}
+.upgrade p{color:#b9a477;font-size:13px}
+.upgrade strong{color:#f3d17b}
+.disabled{opacity:.4}
+#message{height:25px;color:#e8c46c}
+footer{
+ margin-top:35px;
+ padding:25px;
+ border-top:1px solid #705322;
+ color:#806b45;
+ font-size:12px;
+}
+.float{
+ position:fixed;
+ pointer-events:none;
+ color:#ffdf80;
+ font-weight:bold;
+ animation:rise .8s forwards;
+}
+@keyframes rise{
+ to{transform:translateY(-100px);opacity:0}
+}
+@media(max-width:600px){
+ .stats{grid-template-columns:1fr}
+ .upgrades{grid-template-columns:1fr}
+ .doner{font-size:110px}
+}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="logo">MAMOR KÖSTLICH</div>
+ <div class="subtitle">DÖNER KLICKER®</div>
+</header>
+
+<div class="container">
+
+ <div class="stats">
+  <div class="stat">
+   <small>DEIN VERMÖGEN</small>
+   <h2 id="money">0</h2>
+   <small>Döner</small>
+  </div>
+  <div class="stat">
+   <small>PRO SEKUNDE</small>
+   <h2 id="perSecond">0</h2>
+   <small>Döner</small>
+  </div>
+  <div class="stat">
+   <small>PRO KLICK</small>
+   <h2 id="perClick">1</h2>
+   <small>Döner</small>
+  </div>
+ </div>
+
+ <div class="panel clickarea">
+  <h3>PRODUKTION</h3>
+  <div class="doner" id="doner">🥙</div>
+  <p>Klicke auf deinen Döner!</p>
+  <p id="message">Willkommen bei Mamor Köstlich!</p>
+  <button onclick="clickDoner()">DÖNER PRODUZIEREN</button>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h3>🏆 DEIN UNTERNEHMEN</h3>
+  <p>Produzierte Döner: <strong id="total">0</strong></p>
+  <p>Gesamte Klicks: <strong id="clicks">0</strong></p>
+  <p>Gekaufte Upgrades: <strong id="bought">0</strong></p>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h3>🛒 UPGRADES & INVESTITIONEN</h3>
+  <div class="upgrades" id="upgrades"></div>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h3>👑 MAMORS IMPERIUM</h3>
+  <p>Deine Prestige-Punkte: <strong id="prestige">0</strong></p>
+  <p>Setze dein Vermögen zurück und erhalte permanente Produktionsboni.</p>
+  <button onclick="prestige()">PRESTIGE (AB 1.000.000 DÖNER)</button>
+ </div>
+
+ <br>
+
+ <div class="panel">
+  <h3>⚙️ SPIELEINSTELLUNGEN</h3>
+  <button onclick="save()">SPIEL SPEICHERN</button>
+  <button onclick="resetGame()">SPIEL ZURÜCKSETZEN</button>
+ </div>
+
+</div>
+
+<footer>
+ MAMOR KÖSTLICH DÖNER®<br>
+ Ein Unternehmen der Mamor Köstlich Holdings<br>
+ © 2026 Mamor Köstlich. Alle Rechte vorbehalten.
+</footer>
+
+<script>
+let money=0;
+let total=0;
+let clicks=0;
+let prestigePoints=0;
+let clickPower=1;
+let bought=0;
+
+const upgrades=[
+ {name:"🔪 Profi-Messer",desc:"+1 Döner pro Klick",cost:50,type:"click",power:1},
+ {name:"🔥 Kleiner Dönergrill",desc:"+1 Döner pro Sekunde",cost:100,type:"auto",power:1},
+ {name:"👨‍🍳 Döner-Mitarbeiter",desc:"+5 Döner pro Sekunde",cost:500,type:"auto",power:5},
+ {name:"⚙️ Profi-Drehspieß",desc:"+10 Döner pro Sekunde",cost:1500,type:"auto",power:10},
+ {name:"🏪 Zweite Filiale",desc:"+30 Döner pro Sekunde",cost:5000,type:"auto",power:30},
+ {name:"🥙 Döner-Maschine",desc:"+100 Döner pro Sekunde",cost:15000,type:"auto",power:100},
+ {name:"🏢 Döner-Fabrik",desc:"+500 Döner pro Sekunde",cost:75000,type:"auto",power:500},
+ {name:"💎 Goldener Drehspieß",desc:"+5 Klickstärke",cost:100000,type:"click",power:5},
+ {name:"🌍 Döner-Imperium",desc:"+2.000 Döner pro Sekunde",cost:500000,type:"auto",power:2000},
+ {name:"👑 Mamors Konzern",desc:"+10.000 Döner pro Sekunde",cost:2000000,type:"auto",power:10000}
+];
+
+let levels=upgrades.map(()=>0);
+
+function format(n){
+ return Math.floor(n).toLocaleString("de-DE");
+}
+
+function production(){
+ return upgrades.reduce((sum,u,i)=>
+ sum+(u.type==="auto"?u.power*levels[i]:0),0);
+}
+
+function multiplier(){
+ return 1+prestigePoints*0.1;
+}
+
+function clickDoner(){
+ money+=clickPower*multiplier();
+ total+=clickPower*multiplier();
+ clicks++;
+ const el=document.getElementById("doner");
+ el.style.transform="scale(.9)";
+ setTimeout(()=>el.style.transform="",100);
+ const f=document.createElement("div");
+ f.className="float";
+ f.textContent="+"+format(clickPower*multiplier());
+ f.style.left=(el.getBoundingClientRect().left+50)+"px";
+ f.style.top=(el.getBoundingClientRect().top)+"px";
+ document.body.appendChild(f);
+ setTimeout(()=>f.remove(),800);
+ update();
+}
+
+function buy(i){
+ let u=upgrades[i];
+ let cost=Math.floor(u.cost*Math.pow(1.18,levels[i]));
+ if(money<cost)return;
+ money-=cost;
+ levels[i]++;
+ bought++;
+ update();
+}
+
+function update(){
+ document.getElementById("money").textContent=format(money);
+ document.getElementById("perSecond").textContent=format(production()*multiplier());
+ document.getElementById("perClick").textContent=format(clickPower*multiplier());
+ document.getElementById("total").textContent=format(total);
+ document.getElementById("clicks").textContent=format(clicks);
+ document.getElementById("bought").textContent=format(bought);
+ document.getElementById("prestige").textContent=prestigePoints;
+
+ clickPower=1+upgrades.reduce((sum,u,i)=>
+ sum+(u.type==="click"?u.power*levels[i]:0),0);
+
+ const container=document.getElementById("upgrades");
+ container.innerHTML="";
+ upgrades.forEach((u,i)=>{
+  let cost=Math.floor(u.cost*Math.pow(1.18,levels[i]));
+  let div=document.createElement("div");
+  div.className="upgrade";
+  div.innerHTML=`
+   <strong>${u.name}</strong>
+   <p>${u.desc}</p>
+   <p>Besitzt: ${levels[i]}</p>
+   <p>Kosten: ${format(cost)} Döner</p>
+   <button ${money<cost?"disabled":""} onclick="buy(${i})">
+    KAUFEN
+   </button>`;
+  container.appendChild(div);
+ });
+}
+
+function prestige(){
+ if(money<1000000){
+  document.getElementById("message").textContent="Du brauchst 1.000.000 Döner!";
+  return;
+ }
+ prestigePoints++;
+ money=0;
+ total=0;
+ clicks=0;
+ bought=0;
+ levels=upgrades.map(()=>0);
+ document.getElementById("message").textContent="PRESTIGE! Dein Imperium wächst!";
+ update();
+ save();
+}
+
+function save(){
+ localStorage.setItem("mamorklicker",JSON.stringify({
+  money,total,clicks,prestigePoints,levels,bought
+ }));
+ document.getElementById("message").textContent="Spiel erfolgreich gespeichert!";
+}
+
+function load(){
+ try{
+  let data=JSON.parse(localStorage.getItem("mamorklicker"));
+  if(!data)return;
+  money=data.money||0;
+  total=data.total||0;
+  clicks=data.clicks||0;
+  prestigePoints=data.prestigePoints||0;
+  bought=data.bought||0;
+  if(Array.isArray(data.levels)&&data.levels.length===upgrades.length)
+   levels=data.levels.map(x=>Math.max(0,Number(x)||0));
+ }catch(e){}
+ update();
+}
+
+function resetGame(){
+ if(!confirm("Wirklich deinen gesamten Spielstand löschen?"))return;
+ localStorage.removeItem("mamorklicker");
+ money=0;total=0;clicks=0;prestigePoints=0;bought=0;
+ levels=upgrades.map(()=>0);
+ update();
+}
+
+setInterval(()=>{
+ let earned=production()*multiplier();
+ money+=earned;
+ total+=earned;
+ update();
+},1000);
+
+setInterval(save,10000);
+
+load();
+</script>
+</body>
+</html>
